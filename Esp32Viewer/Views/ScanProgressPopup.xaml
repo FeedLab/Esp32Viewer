@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<toolkit:Popup
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
+    xmlns:sfProgress="clr-namespace:Syncfusion.Maui.ProgressBar;assembly=Syncfusion.Maui.ProgressBar"
+    xmlns:vm="clr-namespace:Esp32Viewer.ViewModels"
+    x:Class="Esp32Viewer.Views.ScanProgressPopup"
+    x:DataType="vm:MainPageViewModel"
+    CanBeDismissedByTappingOutsideOfPopup="False">
+
+    <Border
+        BackgroundColor="{AppThemeBinding Light=White, Dark=#1E1E1E}"
+        StrokeShape="RoundRectangle 12"
+        Stroke="Transparent"
+        Padding="32"
+        MinimumWidthRequest="280">
+
+        <VerticalStackLayout Spacing="20" HorizontalOptions="Center">
+
+            <sfProgress:SfCircularProgressBar
+                x:Name="CircularProgress"
+                Progress="{Binding ProgressPercent}"
+                Minimum="0"
+                Maximum="100"
+                WidthRequest="120"
+                HeightRequest="120"
+                HorizontalOptions="Center">
+                <sfProgress:SfCircularProgressBar.Content>
+                    <Label
+                        Text="{Binding ProgressPercent, StringFormat='{0:F0}%'}"
+                        HorizontalOptions="Center"
+                        VerticalOptions="Center"
+                        FontSize="18"
+                        FontAttributes="Bold"/>
+                </sfProgress:SfCircularProgressBar.Content>
+            </sfProgress:SfCircularProgressBar>
+
+            <Label
+                Text="{Binding StatusText}"
+                HorizontalOptions="Center"
+                HorizontalTextAlignment="Center"
+                FontSize="14"/>
+
+            <Label
+                Text="{Binding FoundCount, StringFormat='Devices found: {0}'}"
+                HorizontalOptions="Center"
+                FontSize="13"/>
+
+            <Button
+                Text="Cancel"
+                Command="{Binding CancelScanCommand}"
+                HorizontalOptions="Center"
+                MinimumWidthRequest="100"/>
+
+        </VerticalStackLayout>
+    </Border>
+</toolkit:Popup>
