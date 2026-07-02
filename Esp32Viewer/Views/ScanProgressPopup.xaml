@@ -29,6 +29,7 @@
                 <sfProgress:SfCircularProgressBar.Content>
                     <Label
                         Text="{Binding ProgressPercent, StringFormat='{0:F0}%'}"
+                        TextColor="{AppThemeBinding Light=Black, Dark=White}"
                         HorizontalOptions="Center"
                         VerticalOptions="Center"
                         FontSize="18"
@@ -38,12 +39,14 @@
 
             <Label
                 Text="{Binding StatusText}"
+                TextColor="{AppThemeBinding Light=Black, Dark=White}"
                 HorizontalOptions="Center"
                 HorizontalTextAlignment="Center"
                 FontSize="14"/>
 
             <Label
                 Text="{Binding FoundCount, StringFormat='Devices found: {0}'}"
+                TextColor="{AppThemeBinding Light=Black, Dark=White}"
                 HorizontalOptions="Center"
                 FontSize="13"/>
 

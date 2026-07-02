@@ -9,23 +9,40 @@
     x:Class="Esp32Viewer.MainPage"
     x:DataType="vm:MainPageViewModel">
 
-    <Grid RowDefinitions="Auto,Auto,*">
+    <Grid RowDefinitions="Auto,Auto,*"
+          Padding="8">
 
-        <!-- Row 0: Network interface selector (hidden when only one interface) -->
-        <sfInputs:SfComboBox
+        <!-- Row 0: Network interface selector + Scan button (top right) -->
+        <Grid
             Grid.Row="0"
-            IsVisible="{Binding HasMultipleInterfaces}"
-            ItemsSource="{Binding NetworkInterfaces}"
-            SelectedItem="{Binding SelectedInterface}"
-            DisplayMemberPath="DisplayName"
-            Placeholder="Select network interface"
-            IsClearButtonVisible="False"
-            Margin="8,8,8,0" />
+            ColumnDefinitions="*,Auto"
+            Padding="8,8,8,0"
+            ColumnSpacing="8">
+
+            <sfInputs:SfComboBox
+                Grid.Column="0"
+                IsVisible="{Binding HasMultipleInterfaces}"
+                ItemsSource="{Binding NetworkInterfaces}"
+                SelectedItem="{Binding SelectedInterface}"
+                DisplayMemberPath="DisplayName"
+                Placeholder="Select network interface"
+                IsClearButtonVisible="False" />
+
+            <sfButtons:SfButton
+                Grid.Column="1"
+                Text="Scan"
+                Command="{Binding ScanCommand}"
+                Background="#BBDEFB"
+                TextColor="#1565C0"
+                CornerRadius="6"
+                VerticalOptions="Center" />
+
+        </Grid>
 
         <!-- Row 1: Device discovery -->
         <Grid
             Grid.Row="1"
-            ColumnDefinitions="*,Auto,Auto,Auto"
+            ColumnDefinitions="*,Auto,Auto"
             Padding="8"
             ColumnSpacing="8">
 
@@ -55,15 +72,6 @@
                 IsVisible="{Binding HasSavedDevices}"
                 Background="#FFCDD2"
                 TextColor="#C62828"
-                CornerRadius="6"
-                VerticalOptions="Center" />
-
-            <sfButtons:SfButton
-                Grid.Column="3"
-                Text="Scan"
-                Command="{Binding ScanCommand}"
-                Background="#BBDEFB"
-                TextColor="#1565C0"
                 CornerRadius="6"
                 VerticalOptions="Center" />
 

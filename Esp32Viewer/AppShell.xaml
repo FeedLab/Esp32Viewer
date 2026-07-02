@@ -7,7 +7,6 @@
     Title="Esp32Viewer">
 
     <ShellContent
-        Title="Home"
         ContentTemplate="{DataTemplate local:MainPage}"
         Route="MainPage" />
 

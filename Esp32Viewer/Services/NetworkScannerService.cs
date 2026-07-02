@@ -46,6 +46,10 @@ public class NetworkScannerService : INetworkScannerService, IDisposable
         var hostAddresses = GetHostAddresses(iface.IPAddress, iface.SubnetMask);
 
         // Phase 1: ping all hosts in parallel, keep only live ones
+        // Android does not allow ICMP for non-root apps — skip and scan all hosts directly
+#if ANDROID
+        var liveHosts = hostAddresses;
+#else
         var pingTasks = hostAddresses.Select(async ip =>
         {
             try
@@ -60,6 +64,7 @@ public class NetworkScannerService : INetworkScannerService, IDisposable
             .Where(ip => ip is not null)
             .Select(ip => ip!)
             .ToList();
+#endif
 
         // Phase 2: HTTP check only on live hosts
         var total = liveHosts.Count;
