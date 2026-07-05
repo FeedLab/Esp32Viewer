@@ -12,10 +12,10 @@
     <Grid RowDefinitions="Auto,Auto,*"
           Padding="8">
 
-        <!-- Row 0: Network interface selector + Scan button (top right) -->
+        <!-- Row 0: Network interface selector + Scan/Save/Forget buttons (top right) -->
         <Grid
             Grid.Row="0"
-            ColumnDefinitions="*,Auto"
+            ColumnDefinitions="*,Auto,Auto,Auto"
             Padding="8,8,8,0"
             ColumnSpacing="8">
 
@@ -37,12 +37,32 @@
                 CornerRadius="6"
                 VerticalOptions="Center" />
 
+            <sfButtons:SfButton
+                Grid.Column="2"
+                Text="Save"
+                Command="{Binding SaveDevicesCommand}"
+                IsVisible="{Binding HasDevices}"
+                Background="#C8E6C9"
+                TextColor="#2E7D32"
+                CornerRadius="6"
+                VerticalOptions="Center" />
+
+            <sfButtons:SfButton
+                Grid.Column="3"
+                Text="Forget"
+                Command="{Binding ForgetDevicesCommand}"
+                IsVisible="{Binding HasSavedDevices}"
+                Background="#FFCDD2"
+                TextColor="#C62828"
+                CornerRadius="6"
+                VerticalOptions="Center" />
+
         </Grid>
 
         <!-- Row 1: Device discovery -->
         <Grid
             Grid.Row="1"
-            ColumnDefinitions="*,Auto,Auto"
+            ColumnDefinitions="*"
             Padding="8"
             ColumnSpacing="8">
 
@@ -53,26 +73,6 @@
                 DisplayMemberPath="DisplayName"
                 Placeholder="No devices found"
                 IsClearButtonVisible="False"
-                VerticalOptions="Center" />
-
-            <sfButtons:SfButton
-                Grid.Column="1"
-                Text="Save"
-                Command="{Binding SaveDevicesCommand}"
-                IsVisible="{Binding HasDevices}"
-                Background="#C8E6C9"
-                TextColor="#2E7D32"
-                CornerRadius="6"
-                VerticalOptions="Center" />
-
-            <sfButtons:SfButton
-                Grid.Column="2"
-                Text="Forget"
-                Command="{Binding ForgetDevicesCommand}"
-                IsVisible="{Binding HasSavedDevices}"
-                Background="#FFCDD2"
-                TextColor="#C62828"
-                CornerRadius="6"
                 VerticalOptions="Center" />
 
         </Grid>

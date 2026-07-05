@@ -103,17 +103,28 @@ public partial class MainPageViewModel : ObservableObject
     public void LoadNetworkInterfaces()
     {
         var ifaces = _scanner.GetNetworkInterfaces();
-        NetworkInterfaces = new ObservableCollection<NetworkInterfaceInfo>(ifaces);
-        var savedIp = Preferences.Default.Get("SelectedInterfaceIP", string.Empty);
-        SelectedInterface = NetworkInterfaces.FirstOrDefault(i => i.IPAddress == savedIp)
-                            ?? NetworkInterfaces.FirstOrDefault();
+        var list = new ObservableCollection<NetworkInterfaceInfo>();
+        if (ifaces.Count > 1) list.Add(NetworkInterfaceInfo.All);   // "All" first → default
+        foreach (var i in ifaces) list.Add(i);
+        NetworkInterfaces = list;
+
+        var saved = Preferences.Default.Get("SelectedInterfaceKey", string.Empty);
+        SelectedInterface =
+            (saved == "__ALL__" ? NetworkInterfaces.FirstOrDefault(i => i.IsAll) : null)
+            ?? NetworkInterfaces.FirstOrDefault(i => !i.IsAll && i.IPAddress == saved)
+            ?? NetworkInterfaces.FirstOrDefault();   // "All" when multiple, else the single NIC
     }
 
     partial void OnSelectedInterfaceChanged(NetworkInterfaceInfo? value)
     {
         if (value is not null)
-            Preferences.Default.Set("SelectedInterfaceIP", value.IPAddress);
+            Preferences.Default.Set("SelectedInterfaceKey", value.IsAll ? "__ALL__" : value.IPAddress);
     }
+
+    private List<NetworkInterfaceInfo> ResolveScanTargets() =>
+        SelectedInterface is null ? []
+        : SelectedInterface.IsAll ? NetworkInterfaces.Where(i => !i.IsAll).ToList()
+        : [SelectedInterface];
 
     public void LoadCache()
     {
@@ -149,7 +160,8 @@ public partial class MainPageViewModel : ObservableObject
         bool wasCancelled = false;
         int foundCount = 0;
 
-        if (SelectedInterface is null)
+        var targets = ResolveScanTargets();
+        if (targets.Count == 0)
         {
             errorArgs = ["Network Error", "No network interface selected."];
         }
@@ -162,7 +174,7 @@ public partial class MainPageViewModel : ObservableObject
                 FoundCount = p.FoundCount;
             });
 
-            var results = await _scanner.ScanAsync(SelectedInterface, progress, _cts.Token, _deviceFoundProgress);
+            var results = await _scanner.ScanAsync(targets, progress, _cts.Token, _deviceFoundProgress);
             foundCount = results.Count;
         }
         catch (InvalidOperationException ex) when (ex.Message.Contains("IP address"))
@@ -200,10 +212,10 @@ public partial class MainPageViewModel : ObservableObject
             }
         }
 
-        // Start background loop if scan completed without cancellation and we have an interface
-        if (!wasCancelled && SelectedInterface is not null && errorArgs is null)
+        // Start background loop if scan completed without cancellation and we have interfaces
+        if (!wasCancelled && targets.Count > 0 && errorArgs is null)
         {
-            _backgroundScanTask = RunBackgroundScanLoopAsync(SelectedInterface, _cts!.Token);
+            _backgroundScanTask = RunBackgroundScanLoopAsync(targets, _cts!.Token);
         }
         else
         {
@@ -212,14 +224,14 @@ public partial class MainPageViewModel : ObservableObject
         }
     }
 
-    private async Task RunBackgroundScanLoopAsync(NetworkInterfaceInfo iface, CancellationToken ct)
+    private async Task RunBackgroundScanLoopAsync(IReadOnlyList<NetworkInterfaceInfo> ifaces, CancellationToken ct)
     {
         var noOpProgress = new Progress<ScanProgress>(_ => { });
         while (!ct.IsCancellationRequested)
         {
             try
             {
-                await _scanner.ScanAsync(iface, noOpProgress, ct, _deviceFoundProgress);
+                await _scanner.ScanAsync(ifaces, noOpProgress, ct, _deviceFoundProgress);
             }
             catch (OperationCanceledException)
             {

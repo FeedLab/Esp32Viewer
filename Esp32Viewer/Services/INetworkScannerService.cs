@@ -7,5 +7,6 @@ public record ScanProgress(int Current, int Total, int FoundCount);
 public interface INetworkScannerService
 {
     List<NetworkInterfaceInfo> GetNetworkInterfaces();
-    Task<List<DeviceInfo>> ScanAsync(NetworkInterfaceInfo iface, IProgress<ScanProgress> progress, CancellationToken ct, IProgress<DeviceInfo>? deviceFound = null);
+    string? GetActiveInterfaceIP();
+    Task<List<DeviceInfo>> ScanAsync(IReadOnlyList<NetworkInterfaceInfo> ifaces, IProgress<ScanProgress> progress, CancellationToken ct, IProgress<DeviceInfo>? deviceFound = null);
 }

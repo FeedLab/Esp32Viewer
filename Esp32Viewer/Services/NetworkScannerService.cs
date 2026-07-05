@@ -20,10 +20,11 @@ public class NetworkScannerService : INetworkScannerService, IDisposable
     public List<NetworkInterfaceInfo> GetNetworkInterfaces()
     {
         var result = new List<NetworkInterfaceInfo>();
+        var activeIp = GetActiveInterfaceIP();
         foreach (var ni in NetworkInterface.GetAllNetworkInterfaces())
         {
             if (ni.OperationalStatus != OperationalStatus.Up) continue;
-            if (ni.NetworkInterfaceType is NetworkInterfaceType.Loopback) continue;
+            if (IsVirtualAdapter(ni)) continue;
 
             foreach (var unicast in ni.GetIPProperties().UnicastAddresses)
             {
@@ -34,16 +35,79 @@ public class NetworkScannerService : INetworkScannerService, IDisposable
                 {
                     Name = ni.Name,
                     IPAddress = unicast.Address.ToString(),
-                    SubnetMask = unicast.IPv4Mask?.ToString() ?? "255.255.255.0"
+                    SubnetMask = unicast.IPv4Mask?.ToString() ?? "255.255.255.0",
+                    IsActive = unicast.Address.ToString() == activeIp
                 });
             }
         }
         return result;
     }
 
-    public async Task<List<DeviceInfo>> ScanAsync(NetworkInterfaceInfo iface, IProgress<ScanProgress> progress, CancellationToken ct, IProgress<DeviceInfo>? deviceFound = null)
+#if WINDOWS
+    [System.Runtime.InteropServices.DllImport("iphlpapi.dll")]
+    private static extern int GetBestInterface(uint destAddr, out uint bestIfIndex);
+#endif
+
+    private static readonly string[] VirtualAdapterKeywords =
     {
-        var hostAddresses = GetHostAddresses(iface.IPAddress, iface.SubnetMask);
+        "virtual", "vmware", "virtualbox", "hyper-v", "vethernet", "wsl",
+        "loopback", "tap", "tailscale", "zerotier", "docker", "bluetooth", "vpn"
+    };
+
+    private static bool IsVirtualAdapter(NetworkInterface ni)
+    {
+        if (ni.NetworkInterfaceType is NetworkInterfaceType.Loopback or NetworkInterfaceType.Tunnel)
+            return true;
+        var text = (ni.Name + " " + ni.Description).ToLowerInvariant();
+        return VirtualAdapterKeywords.Any(text.Contains);
+    }
+
+    public string? GetActiveInterfaceIP()
+    {
+#if WINDOWS
+        try
+        {
+            // 8.8.8.8 in network byte order; nothing is sent — we only read the routing decision.
+            var dest = BitConverter.ToUInt32(new byte[] { 8, 8, 8, 8 }, 0);
+            if (GetBestInterface(dest, out var ifIndex) == 0)
+            {
+                foreach (var ni in NetworkInterface.GetAllNetworkInterfaces())
+                {
+                    if (ni.OperationalStatus != OperationalStatus.Up || IsVirtualAdapter(ni)) continue;
+                    var props = ni.GetIPProperties();
+                    int index;
+                    try { index = props.GetIPv4Properties()?.Index ?? -1; } catch { continue; }
+                    if (index != (int)ifIndex) continue;
+
+                    var ip = props.UnicastAddresses.FirstOrDefault(u =>
+                        u.Address.AddressFamily == AddressFamily.InterNetwork &&
+                        !u.Address.ToString().StartsWith("169.254"));
+                    if (ip is not null) return ip.Address.ToString();
+                }
+            }
+        }
+        catch { /* fall through to UDP probe */ }
+#endif
+        // Cross-platform fallback: UDP connect trick (no packet sent).
+        try
+        {
+            using var socket = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
+            socket.Connect("8.8.8.8", 65530);
+            return (socket.LocalEndPoint as IPEndPoint)?.Address.ToString();
+        }
+        catch
+        {
+            return null; // e.g. no network / offline — caller falls back
+        }
+    }
+
+    public async Task<List<DeviceInfo>> ScanAsync(IReadOnlyList<NetworkInterfaceInfo> ifaces, IProgress<ScanProgress> progress, CancellationToken ct, IProgress<DeviceInfo>? deviceFound = null)
+    {
+        var hostAddresses = ifaces
+            .Where(i => !string.IsNullOrEmpty(i.IPAddress))       // skip the "All" sentinel itself
+            .SelectMany(i => GetHostAddresses(i.IPAddress, i.SubnetMask))
+            .Distinct()
+            .ToList();
 
         // Phase 1: ping all hosts in parallel, keep only live ones
         // Android does not allow ICMP for non-root apps — skip and scan all hosts directly
